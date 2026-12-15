@@ -65,6 +65,9 @@ jobs:
       - name: Wire in release signing
         run: python3 tool/setup_android.py
 
+      - name: Add app lock
+        run: python3 tool/setup_applock.py
+
       - name: Prepare release signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
