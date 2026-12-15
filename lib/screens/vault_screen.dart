@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
 import '../theme.dart';
+import '../widgets/app_lock_view.dart';
 import 'settings_screen.dart';
 
 class Vault {
@@ -120,6 +121,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) busy = false;
     if (state == AppLifecycleState.paused && !busy) {
       Navigator.of(context).popUntil((r) => r.isFirst);
     }
@@ -223,7 +225,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
 
   Widget _body() {
     if (tab == 3) {
-      return const _Note('Android does not let a normal app hide other apps.');
+      return AppLockView(onLeave: () => busy = true);
     }
     if (tab == 4) return const _Note('Intruder photos are not built yet.');
     if (items.isEmpty) return const _Note('Nothing here yet');
