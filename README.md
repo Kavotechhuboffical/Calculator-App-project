@@ -34,7 +34,8 @@ it to me.
 - Tap the **sqrt x** icon, or tap or drag the handle above the keypad, for
   sin, cos, tan, ln, log, square root, power, factorial, brackets, pi and e.
   Tap DEG or RAD to switch angle units.
-- The **currency** icon opens a converter. Three currencies, live rates, saved for offline use.
+- The **currency** icon opens a converter. Three currencies, daily rates from fawazahmed0/exchange-api (CC0), saved for
+  offline use.
 - Long press the delete key to clear everything.
 
 ## Files
