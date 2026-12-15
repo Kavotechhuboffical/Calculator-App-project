@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
-/// Colours taken from the reference calculator screenshot.
+/// Kavo Tech Hub colours. No gradients.
 class CalcColors {
   CalcColors._();
 
-  static const Color display = Color(0xFF111111);
-  static const Color panel = Color(0xFF252525);
-  static const Color blue = Color(0xFF2D72FF);
-  static const Color digit = Color(0xFFE8E8E8);
-  static const Color expression = Color(0xFFEFEFEF);
-  static const Color preview = Color(0xFF8D8D8D);
-  static const Color handle = Color(0xFF6A6A6A);
+  static const Color gold = Color(0xFFB8842E);
+
+  static const Color display = Color(0xFF0D2D42);
+  static const Color panel = Color(0xFF0A2334);
+  static const Color blue = Color(0xFF1BB3A6);
+  static const Color digit = Color(0xFFF4F1EA);
+  static const Color expression = Color(0xFFF4F1EA);
+  static const Color preview = Color(0xFF8FA6B5);
+  static const Color handle = Color(0xFF4A6577);
   static const Color error = Color(0xFFFF7A7A);
 }
 
