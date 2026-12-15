@@ -1,1 +1,140 @@
+name: Build APK
+# Also builds the AAB file that Google Play asks for.
 
+on:
+  workflow_dispatch:
+    inputs:
+      build_apk:
+        description: "Build APK (to install on your phone)"
+        type: boolean
+        default: true
+      build_aab:
+        description: "Build AAB (to upload to Google Play)"
+        type: boolean
+        default: false
+      all_abis:
+        description: "Also build 32-bit and x86 APKs (about 3x bigger; most phones only need arm64)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check that something was ticked
+        if: ${{ !inputs.build_apk && !inputs.build_aab }}
+        run: |
+          echo "::error::Tick Build APK or Build AAB, then run again."
+          exit 1
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # Generate the Android project in a scratch folder, then copy only
+      # android/ over. Your lib/, pubspec.yaml and tests stay untouched.
+      - name: Generate Android project
+        run: |
+          flutter create /tmp/shell --platforms=android --org com.getcalc --project-name app
+          cp -r /tmp/shell/android ./android
+
+      # The calculator needs no internet, so none is asked for. We only give
+      # the app its friendly name.
+      - name: Configure Android manifest
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          sed -i 's|android:label="[^"]*"|android:label="Calculator"|' "$MANIFEST"
+          grep -n "android:label" "$MANIFEST"
+
+      # Splash colour (no white flash), predictive back, portrait.
+      - name: Native polish
+        run: python3 tool/setup_polish.py
+
+      - name: Wire in release signing
+        run: python3 tool/setup_android.py
+
+      - name: Prepare release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Missing GitHub secret $v"; exit 1; fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/getcalc-release.jks
+          {
+            echo "storeFile=getcalc-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+
+      - run: flutter pub get
+
+      - name: Generate app icons
+        run: dart run flutter_launcher_icons
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test
+        run: flutter test
+
+      # Android's "lint vital" scan crashes inside some plugins on this Java
+      # version (a bug in lint, not in the app). It is only an extra check, so
+      # switch it off for every module.
+      - name: Disable lint vital check
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/no-lint-vital.gradle" <<'EOF2'
+          allprojects {
+              tasks.configureEach {
+                  if (name.startsWith("lintVital")) {
+                      enabled = false
+                  }
+              }
+          }
+          EOF2
+
+      - name: Build release APKs
+        if: ${{ inputs.build_apk }}
+        run: |
+          TARGET="--target-platform android-arm64"
+          if [ "${{ inputs.all_abis }}" = "true" ]; then TARGET=""; fi
+          flutter build apk --release --no-shrink --split-per-abi $TARGET --build-number=${{ github.run_number }}
+
+      - name: Build release AAB (Google Play)
+        if: ${{ inputs.build_aab }}
+        run: |
+          flutter build appbundle --release --no-shrink --build-number=${{ github.run_number }}
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: calculator-build
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/bundle/release/*.aab
+          retention-days: 14
+
+      - name: Publish to Releases (easy download on your phone)
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Calculator build ${{ github.run_number }}
+          prerelease: true
+          files: |
+            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/bundle/release/*.aab
