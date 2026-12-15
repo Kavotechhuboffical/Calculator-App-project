@@ -74,7 +74,9 @@ def main() -> None:
 
     text, n1 = re.subn(
         r"(?m)^(android\s*\{)",
-        "\\1\n    // " + MARK + signing_block(is_kts),
+        "\\1\n    // " + MARK + signing_block(is_kts)
+        # compress native libraries so the APK download is smaller
+        + "\n    packaging { jniLibs { useLegacyPackaging = true } }",
         text,
         count=1,
     )
