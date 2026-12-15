@@ -5,7 +5,9 @@ import '../calc_controller.dart';
 import '../calc_engine.dart';
 import '../theme.dart';
 import '../widgets/calc_key.dart';
-import '../widgets/converter_sheet.dart';
+import '../widgets/pin_tutorial.dart';
+import 'converter_screen.dart';
+import 'vault_screen.dart';
 
 /// The calculator, laid out like the reference screenshot: dark display on
 /// top, a drag handle, then a grey keypad with a tall blue = key.
@@ -18,6 +20,40 @@ class CalculatorScreen extends StatefulWidget {
 
 class _CalculatorScreenState extends State<CalculatorScreen> {
   final CalcController c = CalcController();
+  bool needsPin = false; // true until the first PIN is saved
+  String? firstPin;
+
+  static const _setText = 'Set your PIN and press the = button';
+  static const _repeatText = 'Repeat the PIN and press = to confirm';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (await Vault.exists() || !mounted) return;
+      setState(() => needsPin = true);
+      await showPinTutorial(context, _setText);
+    });
+  }
+
+  void _say(String text) => ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _setup(String pin) async {
+    c.clear();
+    if (firstPin == null) {
+      setState(() => firstPin = pin);
+      await showPinTutorial(context, _repeatText);
+    } else if (firstPin == pin) {
+      await Vault.create(pin);
+      if (!mounted) return;
+      setState(() => needsPin = false);
+      _say('PIN saved. Type it and press = to open your vault.');
+    } else {
+      setState(() => firstPin = null);
+      _say('PINs did not match. Set it again.');
+    }
+  }
 
   @override
   void dispose() {
@@ -25,7 +61,17 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     super.dispose();
   }
 
-  void _press(String key) {
+  Future<void> _press(String key) async {
+    if (key == '=' && needsPin && RegExp(r'^\d{4,8}$').hasMatch(c.expr)) {
+      HapticFeedback.selectionClick();
+      await _setup(c.expr);
+      return;
+    }
+    if (key == '=' && await Vault.check(c.expr)) {
+      c.clear();
+      if (mounted) openVault(context);
+      return;
+    }
     HapticFeedback.selectionClick();
     c.input(key);
   }
@@ -70,6 +116,16 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     final line = hasError ? c.error! : (c.preview ?? '');
     return Stack(
       children: [
+        if (needsPin && c.expr.isEmpty)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(firstPin == null ? _setText : _repeatText,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 18, color: CalcColors.preview)),
+            ),
+          ),
         Positioned(
           top: topInset + 8,
           right: 6.5,
@@ -108,7 +164,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               ),
               _topIcon(
                 label: 'Converter',
-                onTap: () => showConverterSheet(context, c),
+                onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ConverterScreen())),
                 child: const Icon(Icons.currency_exchange,
                     size: 26, color: Colors.white),
               ),
@@ -390,6 +447,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(16),
                     onTap: () => _press('='),
+                    onLongPress: () {
+                      if (!needsPin) openVaultDoor(context);
+                    },
                     child: const Center(
                       child: Text(
                         '=',
