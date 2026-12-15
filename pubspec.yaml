@@ -9,6 +9,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  path_provider: ^2.1.4
+  file_selector: ^1.0.3
+  share_plus: ^11.0.0
+  crypto: ^3.0.3
+  video_player: ^2.9.2
 
 dev_dependencies:
   flutter_test:
@@ -21,7 +26,7 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/icon/icon.png"
-  adaptive_icon_background: "#111111"
+  adaptive_icon_background: "#0D2D42"
   adaptive_icon_foreground: "assets/icon/icon_foreground.png"
   adaptive_icon_monochrome: "assets/icon/icon_mono.png"
 

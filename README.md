@@ -5,7 +5,11 @@ reference screenshot: dark display, drag handle, grey keypad and a tall blue
 equals key. Flutter app, built by GitHub Actions
 from your phone).
 
-The app needs no internet and asks for no permissions.
+Internet is used only to fetch exchange rates.
+
+**Vault:** on first open, a short animation shows you how to set a PIN
+(4 to 8 digits, not starting with 0) and repeat it. After that, type the PIN
+and press `=`. It holds photos, videos and files (copies, not encrypted). Uninstalling deletes them.
 
 ## Build the APK from your phone (no computer)
 
@@ -30,8 +34,7 @@ it to me.
 - Tap the **sqrt x** icon, or tap or drag the handle above the keypad, for
   sin, cos, tan, ln, log, square root, power, factorial, brackets, pi and e.
   Tap DEG or RAD to switch angle units.
-- The **currency** icon opens a converter. You type the amount and the rate,
-  so no rates are built in.
+- The **currency** icon opens a converter. Three currencies, live rates, saved for offline use.
 - Long press the delete key to clear everything.
 
 ## Files
