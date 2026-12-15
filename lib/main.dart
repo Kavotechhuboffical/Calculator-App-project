@@ -27,6 +27,14 @@ class CalcApp extends StatelessWidget {
       title: 'Calculator',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      // all text 15% smaller, still following the phone's font setting
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(
+              MediaQuery.textScalerOf(context).scale(1) * 0.85),
+        ),
+        child: child!,
+      ),
       themeMode: ThemeMode.dark,
       home: const CalculatorScreen(),
     );
