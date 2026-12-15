@@ -6,6 +6,7 @@ import '../calc_engine.dart';
 import '../theme.dart';
 import '../widgets/calc_key.dart';
 import '../widgets/pin_tutorial.dart';
+import '../widgets/welcome.dart';
 import 'converter_screen.dart';
 import 'vault_screen.dart';
 
@@ -32,6 +33,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (await Vault.exists() || !mounted) return;
       setState(() => needsPin = true);
+      await showWelcome(context);
+      if (!mounted) return;
       await showPinTutorial(context, _setText);
     });
   }

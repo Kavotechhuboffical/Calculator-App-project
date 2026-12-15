@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
 import '../theme.dart';
+import 'settings_screen.dart';
 
 class Vault {
   static final _pin = RegExp(r'^\d{4,8}$');
@@ -262,17 +263,21 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
       appBar: AppBar(
         backgroundColor: _bg,
         title: Text(t.name,
-            style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+        actions: [
+          if (t.dir != null)
+            IconButton(
+                tooltip: 'Add ${t.name.toLowerCase()}',
+                icon: const Icon(Icons.add),
+                onPressed: _add),
+          IconButton(
+              tooltip: 'Settings',
+              icon: const Icon(Icons.tune),
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+        ],
       ),
       body: Column(children: [
-        if (t.dir != null)
-          ListTile(
-            leading: const Icon(Icons.add, color: CalcColors.blue),
-            title: Text('Add ${t.name.toLowerCase()} to vault',
-                style: const TextStyle(
-                    color: CalcColors.blue, fontWeight: FontWeight.w700)),
-            onTap: _add,
-          ),
         Expanded(child: _body()),
       ]),
       bottomNavigationBar: NavigationBar(
