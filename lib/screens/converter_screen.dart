@@ -44,24 +44,39 @@ class _ConverterScreenState extends State<ConverterScreen> {
   Future<void> _save() async => (await _file()).writeAsString(
       jsonEncode({'codes': codes, 'rates': rates, 'status': status}));
 
+  // fawazahmed0/exchange-api: open source (CC0), no key, updated daily.
+  static const _sources = [
+    'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json',
+    'https://latest.currency-api.pages.dev/v1/currencies/usd.min.json',
+  ];
+
   Future<void> _fetch() async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
-    try {
-      final req = await client
-          .getUrl(Uri.parse('https://open.er-api.com/v6/latest/USD'));
-      final res = await req.close().timeout(const Duration(seconds: 15));
-      final j = jsonDecode(await res.transform(utf8.decoder).join());
-      rates = Map<String, num>.from(j['rates']);
-      final t = DateTime.fromMillisecondsSinceEpoch(
-          (j['time_last_update_unix'] as int) * 1000);
-      status = 'Last update: ${t.toString().substring(0, 16)}';
-      await _save();
-    } catch (_) {
+    var ok = false;
+    for (final url in _sources) {
+      try {
+        final req = await client.getUrl(Uri.parse(url));
+        final res = await req.close().timeout(const Duration(seconds: 15));
+        if (res.statusCode != 200) continue;
+        final j = jsonDecode(await res
+            .transform(utf8.decoder)
+            .join()
+            .timeout(const Duration(seconds: 15)));
+        rates = {
+          for (final e in (j['usd'] as Map).entries)
+            if (e.value is num) (e.key as String).toUpperCase(): e.value as num
+        };
+        status = 'Rates of ${j['date']}';
+        ok = true;
+        await _save();
+        break;
+      } catch (_) {} // try the next address
+    }
+    client.close();
+    if (!ok) {
       status = rates.isEmpty
           ? 'No internet. Tap to retry.'
           : '${status.replaceAll(' (offline)', '')} (offline)';
-    } finally {
-      client.close();
     }
     if (mounted) setState(() {});
   }
