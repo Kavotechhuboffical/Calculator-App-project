@@ -49,12 +49,13 @@ jobs:
           flutter create /tmp/shell --platforms=android --org com.getcalc --project-name app
           cp -r /tmp/shell/android ./android
 
-      # The calculator needs no internet, so none is asked for. We only give
-      # the app its friendly name.
+      # Friendly name and permissions.
       - name: Configure Android manifest
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
           sed -i 's|android:label="[^"]*"|android:label="Calculator"|' "$MANIFEST"
+          # Internet for exchange rates; keep vault files out of cloud backup.
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application android:allowBackup="false"|' "$MANIFEST"
           grep -n "android:label" "$MANIFEST"
 
       # Splash colour (no white flash), predictive back, portrait.
