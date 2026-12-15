@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MAIN = ROOT / "android" / "app" / "src" / "main"
 RES = MAIN / "res"
-BG = "#111111"
+BG = "#0D2D42"
 
 
 def write(path: Path, text: str) -> None:
