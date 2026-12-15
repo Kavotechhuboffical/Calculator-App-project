@@ -115,12 +115,12 @@ jobs:
         run: |
           TARGET="--target-platform android-arm64"
           if [ "${{ inputs.all_abis }}" = "true" ]; then TARGET=""; fi
-          flutter build apk --release --no-shrink --split-per-abi $TARGET --build-number=${{ github.run_number }}
+          flutter build apk --release --obfuscate --split-debug-info=build/symbols --split-per-abi $TARGET --build-number=${{ github.run_number }}
 
       - name: Build release AAB (Google Play)
         if: ${{ inputs.build_aab }}
         run: |
-          flutter build appbundle --release --no-shrink --build-number=${{ github.run_number }}
+          flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --build-number=${{ github.run_number }}
 
       - uses: actions/upload-artifact@v6
         with:
